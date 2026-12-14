@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bacha Coffee — Voyage Inventory Master</title>
+
+  <!-- Mobile App / PWA Home Screen Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bacha Inventory" />
+  <meta name="theme-color" content="#2C1E16" />
+
+  <!-- Embedded SVG App Icon for iOS & Android Home Screen -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232C1E16'/%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23C59B27' stroke-width='5'/%3E%3Ctext x='50' y='63' font-size='38' font-family='Georgia,serif' font-weight='bold' fill='%23C59B27' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%232C1E16'/%3E%3Ccircle cx='50' cy='50' r='34' fill='none' stroke='%23C59B27' stroke-width='5'/%3E%3Ctext x='50' y='63' font-size='38' font-family='Georgia,serif' font-weight='bold' fill='%23C59B27' text-anchor='middle'%3EB%3C/text%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React 18 & Babel Standalone for zero-build GitHub Pages deployment -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    body { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-[#FAF6F0] text-[#1F1610] antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect, useRef } = React;
+
+    // ============================================================================
+    // INLINE SVG ICON SET (ZERO EXTERNAL ICON DEPENDENCY)
+    // ============================================================================
+    const IconWrapper = ({ children, className = "w-5 h-5" }) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+        {children}
+      </svg>
+    );
+
+    const CoffeeIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M17 8h1a4 4 0 1 1 0 8h-1" /><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" /><line x1="6" y1="2" x2="6" y2="4" /><line x1="10" y1="2" x2="10" y2="4" /><line x1="14" y1="2" x2="14" y2="4" />
+      </IconWrapper>
+    );
+    const ShipIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M2 21c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1 .6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" /><path d="M19.38 20A11.6 11.6 0 0 0 21 14l-9-4-9 4c0 2.9.94 5.34 2.81 7.76" /><path d="M19 13V7a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v6" /><path d="M12 10v4" /><path d="M12 2v3" />
+      </IconWrapper>
+    );
+    const PackageIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="m7.5 4.27 9 5.15" /><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" /><path d="m3.3 7 8.7 5 8.7-5" /><path d="M12 22V12" />
+      </IconWrapper>
+    );
+    const AlertTriangleIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" />
+      </IconWrapper>
+    );
+    const TrendingDownIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <polyline points="22 17 13.5 8.5 8.5 13.5 2 7" /><polyline points="16 17 22 17 22 11" />
+      </IconWrapper>
+    );
+    const DollarSignIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <line x1="12" y1="2" x2="12" y2="22" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+      </IconWrapper>
+    );
+    const PlusIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+      </IconWrapper>
+    );
+    const SearchIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </IconWrapper>
+    );
+    const DownloadIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+      </IconWrapper>
+    );
+    const UploadIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+      </IconWrapper>
+    );
+    const RotateCcwIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+      </IconWrapper>
+    );
+    const SunIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+      </IconWrapper>
+    );
+    const MoonIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </IconWrapper>
+    );
+    const CheckCircleIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" />
+      </IconWrapper>
+    );
+    const ClipboardListIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <rect x="8" y="2" width="8" height="4" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
+      </IconWrapper>
+    );
+    const BarChart3Icon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M3 3v18h18" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />
+      </IconWrapper>
+    );
+    const LayersIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" />
+      </IconWrapper>
+    );
+    const Trash2Icon = ({ className }) => (
+      <IconWrapper className={className}>
+        <polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </IconWrapper>
+    );
+    const ArrowUpRightIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" />
+      </IconWrapper>
+    );
+    const AnchorIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <circle cx="12" cy="5" r="3" /><line x1="12" y1="22" x2="12" y2="8" /><path d="M5 12H2a10 10 0 0 0 20 0h-3" />
+      </IconWrapper>
+    );
+    const FileSpreadsheetIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><path d="M8 13h2" /><path d="M8 17h2" /><path d="M14 13h2" /><path d="M14 17h2" />
+      </IconWrapper>
+    );
+    const XIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+      </IconWrapper>
+    );
+    const CheckIcon = ({ className }) => (
+      <IconWrapper className={className}>
+        <polyline points="20 6 9 17 4 12" />
+      </IconWrapper>
+    );
+
+    // ============================================================================
+    // DATA & CONSTANTS
+    // ============================================================================
+    const CATEGORIES = [
+      'Single Origin Beans',
+      'Fine Blended Beans',
+      'Signature Retail Tins',
+      'Gourmet Pastries & Condiments',
+      'Takeaway & Serviceware'
+    ];
+
+    const SHORT_CATEGORY_LABELS = {
+      'Single Origin Beans': 'Single Origin',
+      'Fine Blended Beans': 'Fine Blends',
+      'Signature Retail Tins': 'Retail Tins',
+      'Gourmet Pastries & Condiments': 'Pastries',
+      'Takeaway & Serviceware': 'Serviceware'
+    };
+
+    const CHART_COLORS = ['#2C1E16', '#C59B27', '#7A5C43', '#B06000', '#4A3525'];
+
+    const INITIAL_SKUS = [
+      { sku: 'BC-SO-001', description: '1910 Coffee Beans (Single Origin)', category: 'Single Origin Beans', packSize: '1 kg Bag', unitCost: 42.0, openingStock: 45, received: 10, parLevel: 40, reorderPoint: 18 },
+      { sku: 'BC-SO-002', description: 'Sidamo Mountain Coffee (Ethiopia)', category: 'Single Origin Beans', packSize: '1 kg Bag', unitCost: 46.5, openingStock: 36, received: 0, parLevel: 30, reorderPoint: 15 },
+      { sku: 'BC-SO-003', description: 'Magdalena Decaffeinated (Colombia)', category: 'Single Origin Beans', packSize: '1 kg Bag', unitCost: 40.0, openingStock: 24, received: 6, parLevel: 20, reorderPoint: 10 },
+      { sku: 'BC-SO-004', description: 'Mount Kenya Coffee (Kenya)', category: 'Single Origin Beans', packSize: '1 kg Bag', unitCost: 48.0, openingStock: 30, received: 0, parLevel: 25, reorderPoint: 12 },
+      { sku: 'BC-SO-005', description: 'Blue Mountain Blend (Jamaica)', category: 'Single Origin Beans', packSize: '1 kg Bag', unitCost: 95.0, openingStock: 14, received: 0, parLevel: 12, reorderPoint: 6 },
+      { sku: 'BC-FB-101', description: 'Marrakech Morning Fine Blend', category: 'Fine Blended Beans', packSize: '1 kg Bag', unitCost: 41.0, openingStock: 50, received: 12, parLevel: 45, reorderPoint: 20 },
+      { sku: 'BC-FB-102', description: 'Sweet Mexico Fine Flavoured', category: 'Fine Blended Beans', packSize: '1 kg Bag', unitCost: 39.5, openingStock: 40, received: 0, parLevel: 35, reorderPoint: 16 },
+      { sku: 'BC-FB-103', description: 'Seville Orange Fine Flavoured', category: 'Fine Blended Beans', packSize: '1 kg Bag', unitCost: 39.5, openingStock: 32, received: 8, parLevel: 30, reorderPoint: 14 },
+      { sku: 'BC-FB-104', description: 'Caramelo Morning Fine Flavoured', category: 'Fine Blended Beans', packSize: '1 kg Bag', unitCost: 40.5, openingStock: 38, received: 0, parLevel: 32, reorderPoint: 15 },
+      { sku: 'BC-FB-105', description: 'I Love Paris Fine Blend', category: 'Fine Blended Beans', packSize: '1 kg Bag', unitCost: 43.0, openingStock: 28, received: 6, parLevel: 25, reorderPoint: 12 },
+      { sku: 'BC-RT-201', description: 'Autograph Heritage Tin (250g)', category: 'Signature Retail Tins', packSize: '250g Tin', unitCost: 26.0, openingStock: 60, received: 15, parLevel: 50, reorderPoint: 25 },
+      { sku: 'BC-RT-202', description: 'Nomad Collection Gift Box (12 Bags)', category: 'Signature Retail Tins', packSize: 'Box / 12', unitCost: 21.5, openingStock: 85, received: 20, parLevel: 75, reorderPoint: 35 },
+      { sku: 'BC-RT-203', description: 'Navigator Taster Assortment (25 Bags)', category: 'Signature Retail Tins', packSize: 'Box / 25', unitCost: 36.0, openingStock: 48, received: 0, parLevel: 40, reorderPoint: 20 },
+      { sku: 'BC-RT-204', description: 'Explorer Coffee Drip Bag Box', category: 'Signature Retail Tins', packSize: 'Box / 10', unitCost: 19.0, openingStock: 70, received: 10, parLevel: 60, reorderPoint: 28 },
+      { sku: 'BC-RT-205', description: 'Samba Nights Retail Tin (250g)', category: 'Signature Retail Tins', packSize: '250g Tin', unitCost: 27.0, openingStock: 42, received: 0, parLevel: 36, reorderPoint: 18 },
+      { sku: 'BC-GP-301', description: 'Signature Butter Croissants (Frozen)', category: 'Gourmet Pastries & Condiments', packSize: 'Box / 48', unitCost: 54.0, openingStock: 22, received: 8, parLevel: 20, reorderPoint: 10 },
+      { sku: 'BC-GP-302', description: 'Kaya & Pistachio Croissant Filling', category: 'Gourmet Pastries & Condiments', packSize: '2 kg Tub', unitCost: 29.5, openingStock: 18, received: 4, parLevel: 15, reorderPoint: 8 },
+      { sku: 'BC-GP-303', description: 'Raw Cracked Sugar Sticks (Amber)', category: 'Gourmet Pastries & Condiments', packSize: 'Box / 500', unitCost: 17.5, openingStock: 30, received: 10, parLevel: 25, reorderPoint: 12 },
+      { sku: 'BC-GP-304', description: 'Vanilla Bean Chantilly Cream Base', category: 'Gourmet Pastries & Condiments', packSize: '1 L Carton', unitCost: 10.5, openingStock: 48, received: 12, parLevel: 40, reorderPoint: 18 },
+      { sku: 'BC-GP-305', description: 'Pure Madagascan Vanilla Pods', category: 'Gourmet Pastries & Condiments', packSize: 'Jar / 25', unitCost: 34.0, openingStock: 15, received: 0, parLevel: 12, reorderPoint: 6 },
+      { sku: 'BC-SW-401', description: 'Bacha Gold-Trimmed Takeaway Cup (12oz)', category: 'Takeaway & Serviceware', packSize: 'Sleeve / 50', unitCost: 15.0, openingStock: 90, received: 25, parLevel: 80, reorderPoint: 40 },
+      { sku: 'BC-SW-402', description: 'Domed Sipper Lid & Glass Straw Set', category: 'Takeaway & Serviceware', packSize: 'Pack / 50', unitCost: 12.5, openingStock: 88, received: 20, parLevel: 80, reorderPoint: 38 },
+      { sku: 'BC-SW-403', description: 'Embossed Gold Foil Pastry Bag', category: 'Takeaway & Serviceware', packSize: 'Pack / 100', unitCost: 16.0, openingStock: 65, received: 15, parLevel: 55, reorderPoint: 25 },
+      { sku: 'BC-SW-404', description: 'Signature Orange Luxury Carrier Bag', category: 'Takeaway & Serviceware', packSize: 'Bundle / 50', unitCost: 31.0, openingStock: 55, received: 10, parLevel: 45, reorderPoint: 22 },
+      { sku: 'BC-SW-405', description: 'Gold Logo Linen-Feel Napkins', category: 'Takeaway & Serviceware', packSize: 'Pack / 250', unitCost: 12.0, openingStock: 75, received: 0, parLevel: 60, reorderPoint: 30 }
+    ];
+
+    const INITIAL_USAGE_LOGS = [
+      { id: 'LOG-1001', date: '2026-12-12', voyageId: 'VOY-2612A', sku: 'BC-SO-001', qty: 14, shift: 'Morning - Sarah' },
+      { id: 'LOG-1002', date: '2026-12-12', voyageId: 'VOY-2612A', sku: 'BC-SO-002', qty: 24, shift: 'All Day - Swan' },
+      { id: 'LOG-1003', date: '2026-12-12', voyageId: 'VOY-2612A', sku: 'BC-SO-005', qty: 11, shift: 'Boutique - Junki' },
+      { id: 'LOG-1004', date: '2026-12-12', voyageId: 'VOY-2612A', sku: 'BC-FB-101', qty: 22, shift: 'Morning - Sarah' },
+      { id: 'LOG-1005', date: '2026-12-12', voyageId: 'VOY-2612A', sku: 'BC-FB-102', qty: 26, shift: 'All Day - Swan' },
+      { id: 'LOG-1006', date: '2026-12-13', voyageId: 'VOY-2612A', sku: 'BC-RT-201', qty: 32, shift: 'Boutique - Junki' },
+      { id: 'LOG-1007', date: '2026-12-13', voyageId: 'VOY-2612A', sku: 'BC-RT-202', qty: 76, shift: 'Boutique - Junki' },
+      { id: 'LOG-1008', date: '2026-12-13', voyageId: 'VOY-2612A', sku: 'BC-GP-301', qty: 24, shift: 'Morning - Sarah' },
+      { id: 'LOG-1009', date: '2026-12-13', voyageId: 'VOY-2612A', sku: 'BC-GP-304', qty: 38, shift: 'All Day - Swan' },
+      { id: 'LOG-1010', date: '2026-12-14', voyageId: 'VOY-2612A', sku: 'BC-SW-401', qty: 82, shift: 'All Day - Swan' },
+      { id: 'LOG-1011', date: '2026-12-14', voyageId: 'VOY-2612A', sku: 'BC-SW-402', qty: 74, shift: 'Morning - Sarah' },
+      { id: 'LOG-1012', date: '2026-12-14', voyageId: 'VOY-2612A', sku: 'BC-SO-001', qty: 18, shift: 'Morning - Sarah' },
+      { id: 'LOG-1013', date: '2026-12-14', voyageId: 'VOY-2612A', sku: 'BC-FB-103', qty: 24, shift: 'All Day - Swan' },
+      { id: 'LOG-1014', date: '2026-12-14', voyageId: 'VOY-2612A', sku: 'BC-RT-204', qty: 38, shift: 'Boutique - Junki' },
+      { id: 'LOG-1015', date: '2026-12-14', voyageId: 'VOY-2612A', sku: 'BC-GP-305', qty: 10, shift: 'Morning - Sarah' }
+    ];
+
+    const formatNumber = (val) => {
+      const num = Number(val);
+      return new Intl.NumberFormat('en-US').format(Number.isFinite(num) ? num : 0);
+    };
+
+    const formatCurrency = (val) => {
+      const num = Number(val);
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(Number.isFinite(num) ? num : 0);
+    };
+
+    const parseCSVLine = (line) => {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    };
+
+    // ============================================================================
+    // MAIN APPLICATION
+    // ============================================================================
+    function App() {
+      const [darkMode, setDarkMode] = useState(() => {
+        try { return localStorage.getItem('bacha_theme') === 'dark'; } catch { return false; }
+      });
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [masterInitialStatus, setMasterInitialStatus] = useState('ALL');
+      const [showDataToolsSheet, setShowDataToolsSheet] = useState(false);
+
+      const [skus, setSkus] = useState(() => {
+        try {
+          const saved = localStorage.getItem('bacha_skus_v1');
+          if (!saved) return INITIAL_SKUS;
+          const parsed = JSON.parse(saved);
+          return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_SKUS;
+        } catch { return INITIAL_SKUS; }
+      });
+
+      const [usageLogs, setUsageLogs] = useState(() => {
+        try {
+          const saved = localStorage.getItem('bacha_usage_logs_v1');
+          if (!saved) return INITIAL_USAGE_LOGS;
+          const parsed = JSON.parse(saved);
+          return Array.isArray(parsed) ? parsed : INITIAL_USAGE_LOGS;
+        } catch { return INITIAL_USAGE_LOGS; }
+      });
+
+      const [notification, setNotification] = useState(null);
+      const [confirmReset, setConfirmReset] = useState(false);
+
+      useEffect(() => {
+        try { localStorage.setItem('bacha_theme', darkMode ? 'dark' : 'light'); } catch {}
+      }, [darkMode]);
+
+      useEffect(() => {
+        try { localStorage.setItem('bacha_skus_v1', JSON.stringify(skus)); } catch {}
+      }, [skus]);
+
+      useEffect(() => {
+        try { localStorage.setItem('bacha_usage_logs_v1', JSON.stringify(usageLogs)); } catch {}
+      }, [usageLogs]);
+
+      const triggerToast = (message, type = 'success') => {
+        setNotification({ message, type });
+        setTimeout(() => setNotification((prev) => (prev && prev.message === message ? null : prev)), 3800);
+      };
+
+      const enrichedInventory = useMemo(() => {
+        const usageBySku = {};
+        for (const log of usageLogs) {
+          usageBySku[log.sku] = (usageBySku[log.sku] || 0) + (Number(log.qty) || 0);
+        }
+
+        return skus.map((item) => {
+          const opening = Math.max(0, Number(item.openingStock) || 0);
+          const received = Math.max(0, Number(item.received) || 0);
+          const used = usageBySku[item.sku] || 0;
+          const available = opening + received;
+          const closingStock = Math.max(0, available - used);
+          const unitCost = Math.max(0, Number(item.unitCost) || 0);
+          const parLevel = Math.max(0, Number(item.parLevel) || 0);
+          const reorderPoint = Math.max(0, Number(item.reorderPoint) || 0);
+
+          let status = 'OK';
+          if (closingStock <= reorderPoint * 0.6) status = 'CRITICAL - REORDER';
+          else if (closingStock <= reorderPoint) status = 'LOW STOCK';
+
+          return {
+            ...item,
+            openingStock: opening,
+            received,
+            used,
+            available,
+            closingStock,
+            unitCost,
+            parLevel,
+            reorderPoint,
+            status,
+            closingValue: closingStock * unitCost,
+            usageValue: used * unitCost,
+            suggestedOrderQty: closingStock <= reorderPoint ? Math.max(0, parLevel - closingStock) : 0
+          };
+        });
+      }, [skus, usageLogs]);
+
+      const kpis = useMemo(() => {
+        const totalSkus = enrichedInventory.length;
+        const totalStockOnHand = enrichedInventory.reduce((a, s) => a + s.closingStock, 0);
+        const closingInventoryValue = enrichedInventory.reduce((a, s) => a + s.closingValue, 0);
+        const voyageUsageValue = enrichedInventory.reduce((a, s) => a + s.usageValue, 0);
+        const okCount = enrichedInventory.filter((s) => s.status === 'OK').length;
+        const lowCount = enrichedInventory.filter((s) => s.status === 'LOW STOCK').length;
+        const criticalCount = enrichedInventory.filter((s) => s.status === 'CRITICAL - REORDER').length;
+        return {
+          totalSkus,
+          totalStockOnHand,
+          closingInventoryValue,
+          voyageUsageValue,
+          okCount,
+          lowCount,
+          criticalCount,
+          reorderNeededCount: lowCount + criticalCount
+        };
+      }, [enrichedInventory]);
+
+      const categoryBreakdown = useMemo(() => {
+        return CATEGORIES.map((cat) => {
+          const items = enrichedInventory.filter((s) => s.category === cat);
+          return {
+            category: cat,
+            shortCategory: SHORT_CATEGORY_LABELS[cat] || cat,
+            skuCount: items.length,
+            openingQty: items.reduce((a, b) => a + b.openingStock, 0),
+            receivedQty: items.reduce((a, b) => a + b.received, 0),
+            availableQty: items.reduce((a, b) => a + b.available, 0),
+            usedQty: items.reduce((a, b) => a + b.used, 0),
+            closingQty: items.reduce((a, b) => a + b.closingStock, 0),
+            closingValue: items.reduce((a, b) => a + b.closingValue, 0)
+          };
+        });
+      }, [enrichedInventory]);
+
+      const handleUpdateSkuField = (skuCode, field, newValue) => {
+        const numericVal = Math.max(0, Number(newValue) || 0);
+        setSkus((prev) => prev.map((item) => (item.sku === skuCode ? { ...item, [field]: numericVal } : item)));
+      };
+
+      const handleAddNewSku = (newSkuObj) => {
+        const exists = skus.some((s) => s.sku.toLowerCase() === newSkuObj.sku.trim().toLowerCase());
+        if (exists) {
+          triggerToast(`SKU "${newSkuObj.sku}" already exists.`, 'error');
+          return false;
+        }
+        setSkus((prev) => [
+          ...prev,
+          {
+            ...newSkuObj,
+            sku: newSkuObj.sku.trim().toUpperCase(),
+            unitCost: Math.max(0, Number(newSkuObj.unitCost) || 0),
+            openingStock: Math.max(0, Number(newSkuObj.openingStock) || 0),
+            received: 0,
+            parLevel: Math.max(0, Number(newSkuObj.parLevel) || 0),
+            reorderPoint: Math.max(0, Number(newSkuObj.reorderPoint) || 0)
+          }
+        ]);
+        triggerToast(`Added ${newSkuObj.sku.toUpperCase()} to Master.`);
+        return true;
+      };
+
+      const handleAddUsageLog = (entry) => {
+        const newEntry = { id: `LOG-${Date.now()}`, ...entry, qty: Math.max(1, Math.round(Number(entry.qty) || 1)) };
+        setUsageLogs((prev) => [newEntry, ...prev]);
+        triggerToast(`Logged -${newEntry.qty} units of ${newEntry.sku}`);
+      };
+
+      const handleDeleteUsageLog = (id) => {
+        setUsageLogs((prev) => prev.filter((item) => item.id !== id));
+        triggerToast('Deduction undone & stock restored.');
+      };
+
+      const handlePostRequisitionReceipts = (orderMap) => {
+        let total = 0;
+        setSkus((prev) =>
+          prev.map((item) => {
+            const addQty = Math.max(0, Number(orderMap[item.sku]) || 0);
+            if (addQty > 0) {
+              total += addQty;
+              return { ...item, received: (Number(item.received) || 0) + addQty };
+            }
+            return item;
+          })
+        );
+        if (total > 0) triggerToast(`Posted +${formatNumber(total)} units into Received (+).`);
+        else triggerToast('No order quantities greater than 0.', 'error');
+      };
+
+      const handleExportMasterCSV = () => {
+        const headers = ['SKU Code', 'Item Description', 'Category', 'Pack Size', 'Unit Cost ($)', 'Opening Stock', 'Received (+)', 'Voyage Used (-)', 'Closing Stock', 'Par Level', 'Reorder Point', 'Stock Status', 'Closing Value ($)', 'Suggested Order Qty'];
+        const rows = enrichedInventory.map((s) => [
+          s.sku, `"${s.description.replace(/"/g, '""')}"`, `"${s.category}"`, `"${s.packSize}"`,
+          s.unitCost.toFixed(2), s.openingStock, s.received, s.used, s.closingStock, s.parLevel, s.reorderPoint, s.status, s.closingValue.toFixed(2), s.suggestedOrderQty
+        ]);
+        const blob = new Blob([[headers.join(','), ...rows.map((r) => r.join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Bacha_Coffee_Inventory_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        triggerToast('Exported Inventory Master CSV.');
+      };
+
+      const handleExportJSONBackup = () => {
+        const blob = new Blob([JSON.stringify({ skus, usageLogs, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Bacha_Coffee_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        triggerToast('Downloaded JSON backup.');
+      };
+
+      const handleFileUpload = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const content = String(e.target?.result || '');
+            if (file.name.toLowerCase().endsWith('.json')) {
+              const parsed = JSON.parse(content);
+              if (Array.isArray(parsed.skus) && parsed.skus.length > 0) setSkus(parsed.skus);
+              if (Array.isArray(parsed.usageLogs)) setUsageLogs(parsed.usageLogs);
+              triggerToast('JSON backup restored.');
+              return;
+            }
+            const lines = content.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+            if (lines.length < 2) return triggerToast('CSV file has no data rows.', 'error');
+            const headers = parseCSVLine(lines[0]).map((h) => h.toLowerCase());
+            const skuIdx = headers.findIndex((h) => h.includes('sku'));
+            if (skuIdx === -1) return triggerToast('CSV needs a "SKU Code" column.', 'error');
+            const descIdx = headers.findIndex((h) => h.includes('desc') || h.includes('item'));
+            const catIdx = headers.findIndex((h) => h.includes('cat'));
+            const costIdx = headers.findIndex((h) => h.includes('cost'));
+            const openIdx = headers.findIndex((h) => h.includes('open'));
+            const parIdx = headers.findIndex((h) => h.includes('par'));
+            const reordIdx = headers.findIndex((h) => h.includes('reorder'));
+
+            setSkus((prev) => {
+              const next = [...prev];
+              for (let r = 1; r < lines.length; r++) {
+                const cols = parseCSVLine(lines[r]);
+                const code = cols[skuIdx];
+                if (!code) continue;
+                const idx = next.findIndex((s) => s.sku.toLowerCase() === code.toLowerCase());
+                const rowObj = {
+                  sku: code,
+                  description: descIdx !== -1 && cols[descIdx] ? cols[descIdx] : 'Imported Bacha SKU',
+                  category: catIdx !== -1 && CATEGORIES.includes(cols[catIdx]) ? cols[catIdx] : CATEGORIES[0],
+                  packSize: '1 Unit',
+                  unitCost: costIdx !== -1 ? Math.max(0, parseFloat(cols[costIdx].replace(/[^0-9.]/g, '')) || 25) : 25,
+                  openingStock: openIdx !== -1 ? Math.max(0, parseInt(cols[openIdx], 10) || 0) : 20,
+                  received: 0,
+                  parLevel: parIdx !== -1 ? Math.max(0, parseInt(cols[parIdx], 10) || 30) : 30,
+                  reorderPoint: reordIdx !== -1 ? Math.max(0, parseInt(cols[reordIdx], 10) || 12) : 12
+                };
+                if (idx !== -1) next[idx] = { ...next[idx], ...rowObj };
+                else next.push(rowObj);
+              }
+              return next;
+            });
+            triggerToast('CSV inventory imported successfully.');
+          } catch {
+            triggerToast('Invalid CSV/JSON format.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      const handleResetDemoData = () => {
+        setSkus(INITIAL_SKUS);
+        setUsageLogs(INITIAL_USAGE_LOGS);
+        setConfirmReset(false);
+        setShowDataToolsSheet(false);
+        triggerToast('Reset to default Bacha Coffee sample data.');
+      };
+
+      const theme = darkMode
+        ? {
+            bg: 'bg-[#17100C]',
+            surface: 'bg-[#221712]',
+            surfaceAlt: 'bg-[#2B1D16]',
+            surfaceHover: 'hover:bg-[#31221A]',
+            border: 'border-[#3E2B20]',
+            borderAccent: 'border-[#C59B27]/40',
+            text: 'text-[#FAF6F0]',
+            textMuted: 'text-[#B8A696]',
+            goldText: 'text-[#E0B84C]',
+            inputBg: 'bg-[#1B120E] border-[#4A3525] text-[#FAF6F0] focus:border-[#C59B27]',
+            tableHeader: 'bg-[#2C1E16] text-[#E6D5C3]'
+          }
+        : {
+            bg: 'bg-[#FAF6F0]',
+            surface: 'bg-white',
+            surfaceAlt: 'bg-[#F2EAE1]',
+            surfaceHover: 'hover:bg-[#F7F1EA]',
+            border: 'border-[#E2D5C7]',
+            borderAccent: 'border-[#C59B27]/50',
+            text: 'text-[#1F1610]',
+            textMuted: 'text-[#6E5D4F]',
+            goldText: 'text-[#9E7814]',
+            inputBg: 'bg-white border-[#D6C7B8] text-[#1F1610] focus:border-[#2C1E16]',
+            tableHeader: 'bg-[#2C1E16] text-[#FAF6F0]'
+          };
+
+      const navItems = [
+        { id: 'dashboard', label: 'Dashboard', mobileLabel: 'Dashboard', Icon: BarChart3Icon },
+        { id: 'inventory', label: 'Inventory Master', mobileLabel: 'Inventory', Icon: PackageIcon },
+        { id: 'logs', label: 'Voyage Usage Log', mobileLabel: 'Log Usage', Icon: ClipboardListIcon },
+        { id: 'requisition', label: 'Port Requisition', mobileLabel: 'Reorder', Icon: AnchorIcon, badge: kpis.reorderNeededCount }
+      ];
+
+      const handleNavigate = (tabId, filterStatus = 'ALL') => {
+        setMasterInitialStatus(filterStatus);
+        setActiveTab(tabId);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      return (
+        <div className={`min-h-screen pb-24 md:pb-12 ${theme.bg} ${theme.text} transition-colors duration-200 font-sans`}>
+          {/* TOP HEADER */}
+          <header className="bg-[#2C1E16] text-[#FAF6F0] border-b-2 border-[#C59B27] shadow-md sticky top-0 z-30">
+            <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-between py-2.5 sm:py-3.5 gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-[#C59B27] to-[#8F6B10] flex items-center justify-center shadow-inner shrink-0">
+                    <CoffeeIcon className="w-5 h-5 sm:w-6 sm:h-6 text-[#2C1E16]" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="block text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] text-[#E0B84C] truncate">
+                      Bacha Coffee • Marrakech
+                    </span>
+                    <h1 className="text-base sm:text-xl font-serif font-bold tracking-tight text-white truncate">
+                      Voyage Inventory Master
+                    </h1>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button
+                    onClick={() => handleNavigate('logs')}
+                    className="md:hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-bold bg-[#C59B27] text-[#2C1E16] active:scale-95 transition"
+                  >
+                    <PlusIcon className="w-3.5 h-3.5" />
+                    <span>Log</span>
+                  </button>
+
+                  <div className="hidden md:flex items-center gap-2">
+                    <DataImportTrigger onFileSelect={handleFileUpload} />
+                    <button onClick={handleExportMasterCSV} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#3B291F] hover:bg-[#4B3528] text-[#FAF6F0] border border-[#5B4233]">
+                      <DownloadIcon className="w-3.5 h-3.5 text-[#E0B84C]" />
+                      <span>Export CSV</span>
+                    </button>
+                    <button onClick={handleExportJSONBackup} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#3B291F] hover:bg-[#4B3528] text-[#FAF6F0] border border-[#5B4233]">
+                      <FileSpreadsheetIcon className="w-3.5 h-3.5 text-[#E0B84C]" />
+                      <span>Backup</span>
+                    </button>
+                    {!confirmReset ? (
+                      <button onClick={() => setConfirmReset(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#3B291F] hover:bg-red-950/80 text-[#E6D5C3] border border-[#5B4233]">
+                        <RotateCcwIcon className="w-3.5 h-3.5" />
+                        <span>Reset</span>
+                      </button>
+                    ) : (
+                      <div className="inline-flex items-center gap-1 bg-red-950 border border-red-700 rounded-lg px-2 py-1 text-xs">
+                        <span className="text-red-200 mr-1">Reset?</span>
+                        <button onClick={handleResetDemoData} className="px-2 py-0.5 bg-red-600 text-white rounded font-semibold">Yes</button>
+                        <button onClick={() => setConfirmReset(false)} className="px-1.5 py-0.5 text-red-200">No</button>
+                      </div>
+                    )}
+                  </div>
+
+                  <button onClick={() => setShowDataToolsSheet(true)} className="md:hidden p-2 rounded-xl bg-[#3B291F] text-[#E0B84C] border border-[#5B4233]">
+                    <FileSpreadsheetIcon className="w-4 h-4" />
+                  </button>
+
+                  <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-xl bg-[#3B291F] hover:bg-[#4B3528] text-[#E0B84C] border border-[#5B4233]">
+                    {darkMode ? <SunIcon className="w-4 h-4" /> : <MoonIcon className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Desktop Tabs */}
+              <nav className="hidden md:flex items-center gap-1 pb-2">
+                {navItems.map(({ id, label, Icon, badge }) => {
+                  const isActive = activeTab === id;
+                  return (
+                    <button
+                      key={id}
+                      onClick={() => handleNavigate(id)}
+                      className={`flex items-center gap-2 px-4 py-2 rounded-t-lg text-sm font-medium transition ${
+                        isActive ? 'bg-[#C59B27] text-[#2C1E16] font-bold shadow-sm' : 'text-[#D6C7B8] hover:text-white hover:bg-[#3B291F]'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                      <span>{label}</span>
+                      {badge > 0 && (
+                        <span className={`ml-1 px-1.5 rounded-full text-[11px] font-bold ${isActive ? 'bg-[#2C1E16] text-[#E0B84C]' : 'bg-red-600 text-white'}`}>
+                          {badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </header>
+
+          {/* TOAST */}
+          {notification && (
+            <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 sticky top-14 md:top-24 z-40">
+              <div className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-lg ${
+                notification.type === 'error' ? 'bg-red-950 border-red-700 text-red-100' : 'bg-[#2C1E16] border-[#C59B27] text-[#FAF6F0]'
+              }`}>
+                <div className="flex items-center gap-2 pr-2">
+                  {notification.type === 'error' ? <AlertTriangleIcon className="w-4 h-4 text-red-400 shrink-0" /> : <CheckCircleIcon className="w-4 h-4 text-[#E0B84C] shrink-0" />}
+                  <span>{notification.message}</span>
+                </div>
+                <button onClick={() => setNotification(null)} className="p-1 opacity-75 hover:opacity-100">
+                  <XIcon className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* MAIN VIEWS */}
+          <main className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6">
+            {activeTab === 'dashboard' && (
+              <DashboardView kpis={kpis} categoryBreakdown={categoryBreakdown} enrichedInventory={enrichedInventory} theme={theme} onNavigate={handleNavigate} />
+            )}
+            {activeTab === 'inventory' && (
+              <InventoryMasterView enrichedInventory={enrichedInventory} onUpdateSkuField={handleUpdateSkuField} onAddNewSku={handleAddNewSku} initialStatusFilter={masterInitialStatus} theme={theme} />
+            )}
+            {activeTab === 'logs' && (
+              <VoyageUsageLogView usageLogs={usageLogs} enrichedInventory={enrichedInventory} onAddUsageLog={handleAddUsageLog} onDeleteUsageLog={handleDeleteUsageLog} theme={theme} />
+            )}
+            {activeTab === 'requisition' && (
+              <PortRequisitionView enrichedInventory={enrichedInventory} onPostReceipts={handlePostRequisitionReceipts} triggerToast={triggerToast} theme={theme} />
+            )}
+          </main>
+
+          {/* MOBILE FIXED BOTTOM APP BAR */}
+          <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#2C1E16]/95 backdrop-blur-md border-t border-[#4A3525] px-2 pt-1.5 pb-2 shadow-[0_-4px_20px_rgba(0,0,0,0.28)]">
+            <div className="grid grid-cols-4 gap-1 max-w-md mx-auto">
+              {navItems.map(({ id, mobileLabel, Icon, badge }) => {
+                const isActive = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    onClick={() => handleNavigate(id)}
+                    className={`relative flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition active:scale-95 ${
+                      isActive ? 'bg-[#C59B27] text-[#2C1E16] font-bold shadow-sm' : 'text-[#D6C7B8]'
+                    }`}
+                  >
+                    <div className="relative">
+                      <Icon className="w-5 h-5" />
+                      {badge > 0 && (
+                        <span className={`absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full text-[10px] font-extrabold flex items-center justify-center ${
+                          isActive ? 'bg-[#2C1E16] text-[#E0B84C]' : 'bg-red-600 text-white'
+                        }`}>
+                          {badge}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[10px] mt-1 leading-none">{mobileLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* MOBILE DATA TOOLS BOTTOM SHEET */}
+          {showDataToolsSheet && (
+            <div className="fixed inset-0 z-50 md:hidden flex items-end justify-center bg-black/65">
+              <div className="bg-[#2C1E16] text-[#FAF6F0] border-t-2 border-[#C59B27] rounded-t-3xl w-full p-5 pb-8 shadow-2xl space-y-4">
+                <div className="w-10 h-1 rounded-full bg-[#5B4233] mx-auto" />
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-serif font-bold text-[#E0B84C]">Voyage Data & Sync Tools</h3>
+                  <button onClick={() => setShowDataToolsSheet(false)} className="p-2 rounded-xl bg-[#3B291F] text-[#D6C7B8]">
+                    <XIcon className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5">
+                  <MobileFileImportButton onFileSelect={(f) => { handleFileUpload(f); setShowDataToolsSheet(false); }} />
+                  <button onClick={() => { handleExportMasterCSV(); setShowDataToolsSheet(false); }} className="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-[#3B291F] border border-[#5B4233] font-semibold text-sm">
+                    <span className="flex items-center gap-3"><DownloadIcon className="w-5 h-5 text-[#E0B84C]" />Export Inventory Master (CSV)</span>
+                    <ArrowUpRightIcon className="w-4 h-4 text-[#B8A696]" />
+                  </button>
+                  <button onClick={() => { handleExportJSONBackup(); setShowDataToolsSheet(false); }} className="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-[#3B291F] border border-[#5B4233] font-semibold text-sm">
+                    <span className="flex items-center gap-3"><FileSpreadsheetIcon className="w-5 h-5 text-[#E0B84C]" />Download Full Backup (JSON)</span>
+                    <ArrowUpRightIcon className="w-4 h-4 text-[#B8A696]" />
+                  </button>
+                  {!confirmReset ? (
+                    <button onClick={() => setConfirmReset(true)} className="w-full flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-red-950/60 text-red-200 border border-red-800/70 font-semibold text-sm">
+                      <RotateCcwIcon className="w-5 h-5 text-red-400" />
+                      <span>Reset to Sample Voyage Data</span>
+                    </button>
+                  ) : (
+                    <div className="p-3.5 rounded-2xl bg-red-950 border border-red-700 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-red-200">Overwrite local counts?</span>
+                      <div className="flex gap-2">
+                        <button onClick={handleResetDemoData} className="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-bold">Yes</button>
+                        <button onClick={() => setConfirmReset(false)} className="px-3 py-2 rounded-xl bg-[#3B291F] text-red-200 text-xs font-semibold">No</button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 1: EXECUTIVE DASHBOARD (WITH CUSTOM RESPONSIVE SVG VISUAL CHARTS)
+    // ============================================================================
+    function DashboardView({ kpis, categoryBreakdown, enrichedInventory, theme, onNavigate }) {
+      const alertItems = useMemo(() => {
+        return enrichedInventory
+          .filter((s) => s.status !== 'OK')
+          .sort((a, b) => (a.status === 'CRITICAL - REORDER' ? -1 : 1));
+      }, [enrichedInventory]);
+
+      const maxStock = Math.max(1, ...categoryBreakdown.map((c) => c.availableQty));
+
+      return (
+        <div className="space-y-4 sm:space-y-6">
+          {/* KPI CARDS */}
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-4">
+            <KpiCard label="Active SKUs" value={formatNumber(kpis.totalSkus)} subtext="5 voyage categories" Icon={LayersIcon} theme={theme} onClick={() => onNavigate('inventory', 'ALL')} />
+            <KpiCard label="Stock on Hand" value={formatNumber(kpis.totalStockOnHand)} subtext="Units remaining" Icon={PackageIcon} theme={theme} onClick={() => onNavigate('inventory', 'ALL')} />
+            <KpiCard label="Closing Valuation" value={formatCurrency(kpis.closingInventoryValue)} subtext="At landed unit cost" Icon={DollarSignIcon} theme={theme} />
+            <KpiCard label="Voyage Usage" value={formatCurrency(kpis.voyageUsageValue)} subtext="Consumed value" Icon={TrendingDownIcon} theme={theme} onClick={() => onNavigate('logs')} />
+            <div className="col-span-2 lg:col-span-1">
+              <KpiCard label="Items Needing Reorder" value={formatNumber(kpis.reorderNeededCount)} subtext={`${kpis.criticalCount} critical • ${kpis.lowCount} low`} Icon={AlertTriangleIcon} accentAlert={kpis.reorderNeededCount > 0} theme={theme} onClick={() => onNavigate('requisition')} />
+            </div>
+          </div>
+
+          {/* PAR & REORDER HEALTH */}
+          <div className={`${theme.surface} rounded-2xl p-4 sm:p-5 border ${theme.border} shadow-sm`}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-serif font-bold">Par & Reorder Health</h2>
+                <p className={`text-[11px] sm:text-xs ${theme.textMuted}`}>Tap a status pill to filter Inventory Master</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-semibold">
+                <button onClick={() => onNavigate('inventory', 'OK')} className="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">OK: {kpis.okCount}</button>
+                <button onClick={() => onNavigate('inventory', 'LOW STOCK')} className="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-800 border border-amber-500/30">Low: {kpis.lowCount}</button>
+                <button onClick={() => onNavigate('inventory', 'CRITICAL - REORDER')} className="px-2.5 py-1 rounded-full bg-red-500/15 text-red-700 border border-red-500/30">Critical: {kpis.criticalCount}</button>
+              </div>
+            </div>
+            <div className="w-full h-3.5 rounded-full overflow-hidden flex bg-stone-200">
+              {kpis.okCount > 0 && <div style={{ width: `${(kpis.okCount / kpis.totalSkus) * 100}%` }} className="bg-emerald-600" />}
+              {kpis.lowCount > 0 && <div style={{ width: `${(kpis.lowCount / kpis.totalSkus) * 100}%` }} className="bg-amber-500" />}
+              {kpis.criticalCount > 0 && <div style={{ width: `${(kpis.criticalCount / kpis.totalSkus) * 100}%` }} className="bg-red-600" />}
+            </div>
+          </div>
+
+          {/* IMMEDIATE REORDER WATCHLIST */}
+          <div className={`${theme.surface} rounded-2xl border ${theme.border} shadow-sm overflow-hidden`}>
+            <div className="p-4 sm:p-5 border-b border-inherit flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm sm:text-base font-serif font-bold flex items-center gap-2">
+                  <AlertTriangleIcon className="w-4 h-4 text-red-500 shrink-0" />
+                  <span>Reorder Watchlist ({alertItems.length})</span>
+                </h3>
+                <p className={`text-[11px] sm:text-xs ${theme.textMuted}`}>Items at or below reorder threshold</p>
+              </div>
+              <button onClick={() => onNavigate('requisition')} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#C59B27] text-[#2C1E16]">
+                <span>Order Sheet</span>
+                <ArrowUpRightIcon className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="divide-y divide-inherit">
+              {alertItems.map((item) => (
+                <div key={item.sku} className="p-3.5 sm:px-5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className={`font-mono font-bold text-xs ${theme.goldText}`}>{item.sku}</span>
+                      <StatusBadge status={item.status} />
+                    </div>
+                    <p className="text-xs sm:text-sm font-semibold truncate mt-0.5">{item.description}</p>
+                    <p className={`text-[11px] ${theme.textMuted} mt-0.5`}>
+                      Left: <strong className="text-red-500">{item.closingStock}</strong> / Par: {item.parLevel} • Order <strong className={theme.goldText}>+{item.suggestedOrderQty}</strong>
+                    </p>
+                  </div>
+                  <button onClick={() => onNavigate('requisition')} className="px-3 py-2 rounded-xl text-xs font-bold bg-[#2C1E16] text-[#E0B84C] border border-[#C59B27]/50 shrink-0">
+                    Restock
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* CATEGORY STOCK & VALUATION BREAKDOWN */}
+          <div className={`${theme.surface} rounded-2xl p-4 sm:p-5 border ${theme.border} shadow-sm space-y-4`}>
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-sm sm:text-base font-serif font-bold">Category Stock & Valuation</h3>
+                <p className={`text-[11px] sm:text-xs ${theme.textMuted}`}>Closing stock vs. available capacity by category</p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] font-semibold">
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-[#C59B27] inline-block" /> Closing</span>
+                <span className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-[#4A3525]/30 inline-block" /> Used</span>
+              </div>
+            </div>
+
+            <div className="space-y-3.5">
+              {categoryBreakdown.map((cat, idx) => {
+                const availPct = Math.round((cat.availableQty / maxStock) * 100);
+                const closePct = cat.availableQty > 0 ? Math.round((cat.closingQty / cat.availableQty) * 100) : 0;
+                return (
+                  <div key={cat.category} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold">{cat.category}</span>
+                      <span className={`font-bold ${theme.goldText}`}>{formatCurrency(cat.closingValue)}</span>
+                    </div>
+                    <div style={{ width: `${Math.max(20, availPct)}%` }} className="h-3 rounded-full bg-[#4A3525]/25 overflow-hidden">
+                      <div style={{ width: `${closePct}%` }} className="h-full bg-[#C59B27] rounded-full transition-all duration-300" />
+                    </div>
+                    <div className={`flex justify-between text-[11px] ${theme.textMuted}`}>
+                      <span>Closing: {formatNumber(cat.closingQty)} / {formatNumber(cat.availableQty)} units</span>
+                      <span>Used: -{formatNumber(cat.usedQty)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 2: INVENTORY MASTER
+    // ============================================================================
+    function InventoryMasterView({ enrichedInventory, onUpdateSkuField, onAddNewSku, initialStatusFilter, theme }) {
+      const [searchQuery, setSearchQuery] = useState('');
+      const [categoryFilter, setCategoryFilter] = useState('ALL');
+      const [statusFilter, setStatusFilter] = useState(initialStatusFilter || 'ALL');
+      const [showAddModal, setShowAddModal] = useState(false);
+      const [newSku, setNewSku] = useState({ sku: '', description: '', category: CATEGORIES[0], packSize: '1 kg Bag', unitCost: 35, openingStock: 25, parLevel: 30, reorderPoint: 15 });
+
+      useEffect(() => { setStatusFilter(initialStatusFilter || 'ALL'); }, [initialStatusFilter]);
+
+      const filteredItems = useMemo(() => {
+        return enrichedInventory.filter((item) => {
+          const q = searchQuery.toLowerCase().trim();
+          const matchesSearch = !q || item.sku.toLowerCase().includes(q) || item.description.toLowerCase().includes(q);
+          const matchesCat = categoryFilter === 'ALL' || item.category === categoryFilter;
+          const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
+          return matchesSearch && matchesCat && matchesStatus;
+        });
+      }, [enrichedInventory, searchQuery, categoryFilter, statusFilter]);
+
+      const handleCreateSku = (e) => {
+        e.preventDefault();
+        if (!newSku.sku.trim() || !newSku.description.trim()) return;
+        if (onAddNewSku(newSku)) {
+          setShowAddModal(false);
+          setNewSku({ sku: '', description: '', category: CATEGORIES[0], packSize: '1 kg Bag', unitCost: 35, openingStock: 25, parLevel: 30, reorderPoint: 15 });
+        }
+      };
+
+      return (
+        <div className="space-y-4">
+          <div className={`${theme.surface} rounded-2xl p-3.5 sm:p-5 border ${theme.border} shadow-sm space-y-3`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base sm:text-lg font-serif font-bold">SKU Inventory Master</h2>
+                <p className={`text-[11px] sm:text-xs ${theme.textMuted}`}>{filteredItems.length} of {enrichedInventory.length} items</p>
+              </div>
+              <button onClick={() => setShowAddModal(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#C59B27] text-[#2C1E16] shadow-sm">
+                <PlusIcon className="w-4 h-4" />
+                <span>New SKU</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="relative sm:col-span-7">
+                <SearchIcon className={`w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 ${theme.textMuted}`} />
+                <input type="text" placeholder="Search SKU or coffee name..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-xs sm:text-sm border outline-none ${theme.inputBg}`} />
+              </div>
+              <div className="sm:col-span-5">
+                <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={`w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm border outline-none ${theme.inputBg}`}>
+                  <option value="ALL">All Categories (5)</option>
+                  {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              {[{ id: 'ALL', label: 'All Stock' }, { id: 'OK', label: 'OK' }, { id: 'LOW STOCK', label: 'Low Stock' }, { id: 'CRITICAL - REORDER', label: 'Critical' }].map((pill) => (
+                <button key={pill.id} onClick={() => setStatusFilter(pill.id)} className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border ${statusFilter === pill.id ? 'bg-[#2C1E16] text-[#E0B84C] border-[#C59B27]' : `${theme.surfaceAlt} ${theme.border} ${theme.textMuted}`}`}>
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* MOBILE SKU CARDS */}
+          <div className="md:hidden space-y-3">
+            {filteredItems.map((item) => {
+              const parProgress = item.parLevel > 0 ? Math.min(100, Math.round((item.closingStock / item.parLevel) * 100)) : 100;
+              return (
+                <div key={item.sku} className={`${theme.surface} rounded-2xl p-4 border ${theme.border} shadow-sm space-y-3`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`font-mono font-bold text-xs ${theme.goldText}`}>{item.sku}</span>
+                        <span className={`text-[11px] ${theme.textMuted}`}>• {item.packSize}</span>
+                      </div>
+                      <h3 className="text-sm font-bold leading-snug mt-0.5">{item.description}</h3>
+                      <p className={`text-[11px] ${theme.textMuted}`}>{item.category}</p>
+                    </div>
+                    <StatusBadge status={item.status} />
+                  </div>
+
+                  <div className={`p-3 rounded-xl ${theme.surfaceAlt} space-y-1.5`}>
+                    <div className="flex items-center justify-between text-xs">
+                      <span>Closing Stock: <strong className="text-sm font-extrabold">{item.closingStock}</strong> <span className={theme.textMuted}>/ {item.parLevel} par</span></span>
+                      <span className={`font-bold ${theme.goldText}`}>{formatCurrency(item.closingValue)}</span>
+                    </div>
+                    <div className="w-full h-2 rounded-full bg-stone-300 overflow-hidden">
+                      <div style={{ width: `${parProgress}%` }} className={`h-full ${item.status === 'CRITICAL - REORDER' ? 'bg-red-600' : item.status === 'LOW STOCK' ? 'bg-amber-500' : 'bg-emerald-600'}`} />
+                    </div>
+                    <div className={`flex items-center justify-between text-[11px] ${theme.textMuted}`}>
+                      <span>Used: -{item.used}</span>
+                      <span>Reorder at: ≤ {item.reorderPoint}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-1">
+                    <StepperControl label="Opening" value={item.openingStock} onChange={(v) => onUpdateSkuField(item.sku, 'openingStock', v)} theme={theme} />
+                    <StepperControl label="Received (+)" value={item.received} onChange={(v) => onUpdateSkuField(item.sku, 'received', v)} theme={theme} highlightGreen />
+                    <StepperControl label="Par Target" value={item.parLevel} onChange={(v) => onUpdateSkuField(item.sku, 'parLevel', v)} theme={theme} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* DESKTOP TABLE */}
+          <div className={`hidden md:block ${theme.surface} rounded-2xl border ${theme.border} shadow-sm overflow-hidden`}>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className={`${theme.tableHeader} text-xs uppercase tracking-wider`}>
+                    <th className="py-3.5 px-4">SKU Code</th>
+                    <th className="py-3.5 px-3">Item Description</th>
+                    <th className="py-3.5 px-3">Category</th>
+                    <th className="py-3.5 px-3 text-right">Opening</th>
+                    <th className="py-3.5 px-3 text-right">Received (+)</th>
+                    <th className="py-3.5 px-3 text-right">Used (-)</th>
+                    <th className="py-3.5 px-3 text-right">Closing</th>
+                    <th className="py-3.5 px-3 text-right">Par</th>
+                    <th className="py-3.5 px-3 text-center">Status</th>
+                    <th className="py-3.5 px-4 text-right">Value</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-inherit text-sm">
+                  {filteredItems.map((item) => (
+                    <tr key={item.sku} className={theme.surfaceHover}>
+                      <td className={`py-3 px-4 font-mono font-bold text-xs ${theme.goldText}`}>{item.sku}</td>
+                      <td className="py-3 px-3 font-medium">{item.description}</td>
+                      <td className="py-3 px-3 text-xs">{item.category}</td>
+                      <td className="py-3 px-3 text-right">
+                        <input type="number" min="0" value={item.openingStock} onChange={(e) => onUpdateSkuField(item.sku, 'openingStock', e.target.value)} className={`w-16 text-right px-2 py-1 rounded border text-xs font-semibold ${theme.inputBg}`} />
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <input type="number" min="0" value={item.received} onChange={(e) => onUpdateSkuField(item.sku, 'received', e.target.value)} className={`w-16 text-right px-2 py-1 rounded border text-xs font-semibold text-emerald-600 ${theme.inputBg}`} />
+                      </td>
+                      <td className="py-3 px-3 text-right font-semibold text-amber-600">-{item.used}</td>
+                      <td className="py-3 px-3 text-right font-bold">{item.closingStock}</td>
+                      <td className="py-3 px-3 text-right">
+                        <input type="number" min="0" value={item.parLevel} onChange={(e) => onUpdateSkuField(item.sku, 'parLevel', e.target.value)} className={`w-16 text-right px-2 py-1 rounded border text-xs ${theme.inputBg}`} />
+                      </td>
+                      <td className="py-3 px-3 text-center"><StatusBadge status={item.status} /></td>
+                      <td className={`py-3 px-4 text-right font-bold ${theme.goldText}`}>{formatCurrency(item.closingValue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* ADD NEW SKU MODAL */}
+          {showAddModal && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 p-0 sm:p-4">
+              <div className={`${theme.surface} ${theme.text} border-t-2 sm:border ${theme.borderAccent} rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl`}>
+                <div className="flex items-center justify-between pb-3 border-b border-inherit mb-4">
+                  <h3 className="text-lg font-serif font-bold">Add New Bacha Coffee SKU</h3>
+                  <button onClick={() => setShowAddModal(false)}><XIcon className="w-5 h-5" /></button>
+                </div>
+                <form onSubmit={handleCreateSku} className="space-y-3 text-sm">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">SKU Code *</label>
+                      <input type="text" required placeholder="BC-SO-006" value={newSku.sku} onChange={(e) => setNewSku({ ...newSku, sku: e.target.value })} className={`w-full px-3 py-2 rounded-xl border ${theme.inputBg}`} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Pack Size *</label>
+                      <input type="text" required value={newSku.packSize} onChange={(e) => setNewSku({ ...newSku, packSize: e.target.value })} className={`w-full px-3 py-2 rounded-xl border ${theme.inputBg}`} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold mb-1">Item Description *</label>
+                    <input type="text" required placeholder="Monsoon Malabar Beans" value={newSku.description} onChange={(e) => setNewSku({ ...newSku, description: e.target.value })} className={`w-full px-3 py-2 rounded-xl border ${theme.inputBg}`} />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Opening</label>
+                      <input type="number" min="0" value={newSku.openingStock} onChange={(e) => setNewSku({ ...newSku, openingStock: e.target.value })} className={`w-full px-3 py-2 rounded-xl border ${theme.inputBg}`} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Par Level</label>
+                      <input type="number" min="0" value={newSku.parLevel} onChange={(e) => setNewSku({ ...newSku, parLevel: e.target.value })} className={`w-full px-3 py-2 rounded-xl border ${theme.inputBg}`} />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold mb-1">Reorder Pt</label>
+                      <input type="number" min="0" value={newSku.reorderPoint} onChange={(e) => setNewSku({ ...newSku, reorderPoint: e.target.value })} className={`w-full px-3 py-2 rounded-xl border ${theme.inputBg}`} />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 pt-3">
+                    <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded-xl text-xs font-semibold border border-inherit">Cancel</button>
+                    <button type="submit" className="px-5 py-2 rounded-xl text-xs font-bold bg-[#C59B27] text-[#2C1E16]">Save SKU</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 3: VOYAGE USAGE LOG
+    // ============================================================================
+    function VoyageUsageLogView({ usageLogs, enrichedInventory, onAddUsageLog, onDeleteUsageLog, theme }) {
+      const [date, setDate] = useState('2026-12-14');
+      const [voyageId, setVoyageId] = useState('VOY-2612A');
+      const [selectedSku, setSelectedSku] = useState(enrichedInventory[0]?.sku || 'BC-SO-001');
+      const [qty, setQty] = useState(2);
+      const [shift, setShift] = useState('Morning - Sarah');
+
+      const skuLookup = useMemo(() => {
+        const m = {};
+        enrichedInventory.forEach((s) => { m[s.sku] = s; });
+        return m;
+      }, [enrichedInventory]);
+
+      const handleLogSubmit = (e) => {
+        e.preventDefault();
+        const numericQty = Math.max(1, Math.round(Number(qty) || 0));
+        if (!selectedSku || numericQty <= 0) return;
+        onAddUsageLog({ date, voyageId: voyageId.trim() || 'VOY-2612A', sku: selectedSku, qty: numericQty, shift: shift.trim() || 'General Shift' });
+        setQty(1);
+      };
+
+      const activeItem = skuLookup[selectedSku];
+
+      return (
+        <div className="space-y-5">
+          <div className={`${theme.surface} rounded-2xl p-4 sm:p-5 border ${theme.borderAccent} shadow-sm`}>
+            <h2 className="text-base sm:text-lg font-serif font-bold flex items-center gap-2 mb-3">
+              <ClipboardListIcon className="w-5 h-5 text-[#C59B27]" />
+              <span>Log Shift Consumption</span>
+            </h2>
+
+            <form onSubmit={handleLogSubmit} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold mb-1">Select Bacha Coffee SKU</label>
+                <select value={selectedSku} onChange={(e) => setSelectedSku(e.target.value)} className={`w-full px-3 py-2.5 rounded-xl text-sm font-medium border outline-none ${theme.inputBg}`}>
+                  {enrichedInventory.map((item) => (
+                    <option key={item.sku} value={item.sku}>{item.sku} • {item.description} ({item.closingStock} left)</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Quantity Deducted</label>
+                  <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => setQty(Math.max(1, (Number(qty) || 1) - 1))} className={`w-11 h-11 rounded-xl font-bold text-lg border ${theme.border} ${theme.surfaceAlt}`}>-</button>
+                    <input type="number" min="1" required value={qty} onChange={(e) => setQty(e.target.value)} className={`flex-1 h-11 text-center rounded-xl text-base font-bold border outline-none ${theme.inputBg}`} />
+                    <button type="button" onClick={() => setQty((Number(qty) || 0) + 1)} className={`w-11 h-11 rounded-xl font-bold text-lg border ${theme.border} ${theme.surfaceAlt}`}>+</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Quick Add Presets</label>
+                  <div className="grid grid-cols-4 gap-1.5 h-11">
+                    {[1, 2, 5, 10].map((preset) => (
+                      <button key={preset} type="button" onClick={() => setQty(preset)} className={`rounded-xl text-xs font-bold border ${Number(qty) === preset ? 'bg-[#2C1E16] text-[#E0B84C] border-[#C59B27]' : `${theme.surfaceAlt} ${theme.border}`}`}>
+                        {preset} {preset === 1 ? 'unit' : 'units'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold mb-1.5">Shift / Steward</label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {['Morning - Sarah', 'All Day - Swan', 'Boutique - Junki'].map((preset) => (
+                    <button key={preset} type="button" onClick={() => setShift(preset)} className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${shift === preset ? 'bg-[#2C1E16] text-[#E0B84C] border-[#C59B27]' : `${theme.surfaceAlt} ${theme.border}`}`}>
+                      {preset}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <input type="text" value={shift} onChange={(e) => setShift(e.target.value)} className={`col-span-2 sm:col-span-1 px-3 py-2 rounded-xl text-xs border ${theme.inputBg}`} />
+                  <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={`px-3 py-2 rounded-xl text-xs border ${theme.inputBg}`} />
+                  <input type="text" required value={voyageId} onChange={(e) => setVoyageId(e.target.value)} className={`px-3 py-2 rounded-xl text-xs font-mono border ${theme.inputBg}`} />
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-inherit flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                {activeItem && (
+                  <div className="text-xs">
+                    Remaining: <strong className={activeItem.closingStock <= activeItem.reorderPoint ? 'text-red-500' : 'text-emerald-600'}>{activeItem.closingStock} units</strong>
+                  </div>
+                )}
+                <button type="submit" className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#C59B27] text-[#2C1E16] shadow-md">
+                  <PlusIcon className="w-4 h-4" />
+                  <span>Log Shift Deduction</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div className={`${theme.surface} rounded-2xl border ${theme.border} shadow-sm overflow-hidden`}>
+            <div className="p-4 border-b border-inherit">
+              <h3 className="text-sm sm:text-base font-serif font-bold">Recent Shift Deductions ({usageLogs.length})</h3>
+            </div>
+            <div className="divide-y divide-inherit">
+              {usageLogs.map((log) => {
+                const item = skuLookup[log.sku];
+                return (
+                  <div key={log.id} className="p-3.5 sm:px-5 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className={`font-mono font-bold text-xs ${theme.goldText}`}>{log.sku}</span>
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#C59B27]/15 text-[#9E7814]">{log.date}</span>
+                      </div>
+                      <p className="text-xs sm:text-sm font-semibold truncate mt-0.5">{item ? item.description : 'Unknown SKU'}</p>
+                      <p className={`text-[11px] ${theme.textMuted}`}>{log.shift}</p>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="text-sm font-bold text-amber-600">-{log.qty}</span>
+                      <button onClick={() => onDeleteUsageLog(log.id)} className="p-2 rounded-xl text-red-500 bg-red-500/10" aria-label="Undo">
+                        <Trash2Icon className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // VIEW 4: PORT REQUISITION
+    // ============================================================================
+    function PortRequisitionView({ enrichedInventory, onPostReceipts, triggerToast, theme }) {
+      const [showAllSkus, setShowAllSkus] = useState(false);
+      const [portName, setPortName] = useState('Port Klang / Singapore Terminal');
+      const [customOrderOverrides, setCustomOrderOverrides] = useState({});
+
+      const requisitionRows = useMemo(() => {
+        const base = showAllSkus
+          ? enrichedInventory
+          : enrichedInventory.filter((s) => s.status !== 'OK' || (customOrderOverrides[s.sku] || 0) > 0);
+        return base.map((item) => {
+          const orderQty = customOrderOverrides[item.sku] !== undefined ? Math.max(0, Math.round(Number(customOrderOverrides[item.sku]) || 0)) : item.suggestedOrderQty;
+          return { ...item, orderQty, estCost: orderQty * item.unitCost };
+        });
+      }, [enrichedInventory, showAllSkus, customOrderOverrides]);
+
+      const totalOrderUnits = requisitionRows.reduce((acc, r) => acc + r.orderQty, 0);
+      const totalRequisitionCost = requisitionRows.reduce((acc, r) => acc + r.estCost, 0);
+
+      const handleOrderQtyChange = (sku, val) => {
+        setCustomOrderOverrides((prev) => ({ ...prev, [sku]: Math.max(0, Math.round(Number(val) || 0)) }));
+      };
+
+      const handleExportRequisitionCSV = () => {
+        const headers = ['Port', 'SKU Code', 'Description', 'Closing', 'Par', 'Status', 'Order Qty', 'Est. Cost ($)'];
+        const rows = requisitionRows.filter((r) => r.orderQty > 0).map((r) => [
+          `"${portName}"`, r.sku, `"${r.description}"`, r.closingStock, r.parLevel, r.status, r.orderQty, r.estCost.toFixed(2)
+        ]);
+        const blob = new Blob([[headers.join(','), ...rows.map((r) => r.join(','))].join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Bacha_Port_Requisition_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        triggerToast(`Exported Port Requisition (${rows.length} items).`);
+      };
+
+      const handleReceiveAllIntoStock = () => {
+        const orderMap = {};
+        requisitionRows.forEach((r) => { if (r.orderQty > 0) orderMap[r.sku] = r.orderQty; });
+        onPostReceipts(orderMap);
+        setCustomOrderOverrides({});
+      };
+
+      return (
+        <div className="space-y-4">
+          <div className={`${theme.surface} rounded-2xl p-4 sm:p-5 border ${theme.borderAccent} shadow-sm space-y-3.5`}>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h2 className="text-base sm:text-lg font-serif font-bold flex items-center gap-2">
+                  <ShipIcon className="w-5 h-5 text-[#C59B27]" />
+                  <span>Next Port Requisition</span>
+                </h2>
+                <p className={`text-[11px] sm:text-xs ${theme.textMuted}`}>Restock quantities required to restore Voyage Par Levels</p>
+              </div>
+              <div className={`px-3.5 py-2 rounded-xl ${theme.surfaceAlt} border ${theme.border} flex items-center justify-between gap-4`}>
+                <div>
+                  <div className={`text-[10px] uppercase font-bold ${theme.textMuted}`}>Total Units</div>
+                  <div className="text-sm font-extrabold">{formatNumber(totalOrderUnits)}</div>
+                </div>
+                <div>
+                  <div className={`text-[10px] uppercase font-bold ${theme.textMuted}`}>Est. Cost</div>
+                  <div className={`text-sm font-extrabold ${theme.goldText}`}>{formatCurrency(totalRequisitionCost)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-7">
+                <input type="text" value={portName} onChange={(e) => setPortName(e.target.value)} className={`w-full px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium border ${theme.inputBg}`} />
+              </div>
+              <div className="sm:col-span-5 grid grid-cols-2 gap-1.5">
+                <button type="button" onClick={() => setShowAllSkus(false)} className={`py-2.5 rounded-xl text-xs font-bold border ${!showAllSkus ? 'bg-[#2C1E16] text-[#E0B84C] border-[#C59B27]' : `${theme.surfaceAlt} ${theme.border}`}`}>Reorder Only</button>
+                <button type="button" onClick={() => setShowAllSkus(true)} className={`py-2.5 rounded-xl text-xs font-bold border ${showAllSkus ? 'bg-[#2C1E16] text-[#E0B84C] border-[#C59B27]' : `${theme.surfaceAlt} ${theme.border}`}`}>All 25 SKUs</button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <button type="button" onClick={handleExportRequisitionCSV} className="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl text-xs sm:text-sm font-bold bg-[#2C1E16] text-[#FAF6F0] border border-[#C59B27]/50">
+                <DownloadIcon className="w-4 h-4 text-[#E0B84C]" />
+                <span>Export CSV</span>
+              </button>
+              <button type="button" onClick={handleReceiveAllIntoStock} className="inline-flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl text-xs sm:text-sm font-bold bg-[#C59B27] text-[#2C1E16] shadow-sm">
+                <CheckIcon className="w-4 h-4" />
+                <span>Receive Stock</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-2.5">
+            {requisitionRows.map((row) => (
+              <div key={row.sku} className={`${theme.surface} rounded-2xl p-4 border ${theme.border} shadow-sm flex items-center justify-between gap-3`}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className={`font-mono font-bold text-xs ${theme.goldText}`}>{row.sku}</span>
+                    <StatusBadge status={row.status} />
+                  </div>
+                  <p className="text-xs sm:text-sm font-bold truncate mt-0.5">{row.description}</p>
+                  <p className={`text-[11px] ${theme.textMuted} mt-0.5`}>
+                    Closing: <strong>{row.closingStock}</strong> / Par: {row.parLevel} • <span className={`font-bold ${theme.goldText}`}>{formatCurrency(row.estCost)}</span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onClick={() => handleOrderQtyChange(row.sku, Math.max(0, row.orderQty - 1))} className={`w-9 h-9 rounded-xl font-bold text-base border ${theme.border} ${theme.surfaceAlt}`}>-</button>
+                  <input type="number" min="0" value={row.orderQty} onChange={(e) => handleOrderQtyChange(row.sku, e.target.value)} className={`w-12 h-9 text-center rounded-xl border text-xs font-extrabold ${theme.inputBg}`} />
+                  <button type="button" onClick={() => handleOrderQtyChange(row.sku, row.orderQty + 1)} className={`w-9 h-9 rounded-xl font-bold text-base border ${theme.border} ${theme.surfaceAlt}`}>+</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // UI SUB-COMPONENTS
+    // ============================================================================
+    function KpiCard({ label, value, subtext, Icon, accentAlert = false, theme, onClick }) {
+      return (
+        <div onClick={onClick} className={`${theme.surface} rounded-2xl p-3.5 sm:p-5 border ${accentAlert ? 'border-red-500/60 border-l-red-600' : `${theme.border} border-l-[#C59B27]`} border-l-4 shadow-sm ${onClick ? 'cursor-pointer active:scale-[0.98]' : ''}`}>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className={`text-[10px] sm:text-xs font-bold uppercase tracking-wider truncate ${theme.textMuted}`}>{label}</p>
+              <p className="text-lg sm:text-2xl font-serif font-bold mt-1 tracking-tight truncate">{value}</p>
+            </div>
+            <div className={`p-2 rounded-xl shrink-0 ${accentAlert ? 'bg-red-500/15 text-red-500' : 'bg-[#C59B27]/15 text-[#9E7814]'}`}>
+              <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
+            </div>
+          </div>
+          <p className={`text-[11px] sm:text-xs mt-1.5 truncate ${theme.textMuted}`}>{subtext}</p>
+        </div>
+      );
+    }
+
+    function StatusBadge({ status }) {
+      if (status === 'CRITICAL - REORDER') return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-500/15 text-red-700 border border-red-500/30">CRITICAL</span>;
+      if (status === 'LOW STOCK') return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-amber-800 border border-amber-500/30">LOW</span>;
+      return <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-700 border border-emerald-500/30">OK</span>;
+    }
+
+    function StepperControl({ label, value, onChange, theme, highlightGreen = false }) {
+      return (
+        <div className={`p-2 rounded-xl border ${theme.border} ${theme.surfaceAlt}`}>
+          <div className={`text-[10px] font-semibold text-center mb-1 ${theme.textMuted}`}>{label}</div>
+          <div className="flex items-center justify-between gap-1">
+            <button type="button" onClick={() => onChange(Math.max(0, Number(value) - 1))} className={`w-7 h-7 rounded-lg font-bold text-sm border ${theme.border} ${theme.surface}`}>-</button>
+            <span className={`text-xs font-extrabold ${highlightGreen ? 'text-emerald-600' : ''}`}>{value}</span>
+            <button type="button" onClick={() => onChange(Number(value) + 1)} className={`w-7 h-7 rounded-lg font-bold text-sm border ${theme.border} ${theme.surface}`}>+</button>
+          </div>
+        </div>
+      );
+    }
+
+    function DataImportTrigger({ onFileSelect }) {
+      const inputRef = useRef(null);
+      return (
+        <>
+          <input ref={inputRef} type="file" accept=".csv,.json" className="hidden" onChange={(e) => { if (e.target.files?.[0]) { onFileSelect(e.target.files[0]); e.target.value = ''; } }} />
+          <button type="button" onClick={() => inputRef.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#3B291F] hover:bg-[#4B3528] text-[#FAF6F0] border border-[#5B4233]">
+            <UploadIcon className="w-3.5 h-3.5 text-[#E0B84C]" />
+            <span>Import</span>
+          </button>
+        </>
+      );
+    }
+
+    function MobileFileImportButton({ onFileSelect }) {
+      const inputRef = useRef(null);
+      return (
+        <>
+          <input ref={inputRef} type="file" accept=".csv,.json" className="hidden" onChange={(e) => { if (e.target.files?.[0]) { onFileSelect(e.target.files[0]); e.target.value = ''; } }} />
+          <button type="button" onClick={() => inputRef.current?.click()} className="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-[#3B291F] text-[#FAF6F0] border border-[#5B4233] font-semibold text-sm">
+            <span className="flex items-center gap-3"><UploadIcon className="w-5 h-5 text-[#E0B84C]" />Import CSV or JSON Backup</span>
+            <ArrowUpRightIcon className="w-4 h-4 text-[#B8A696]" />
+          </button>
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
